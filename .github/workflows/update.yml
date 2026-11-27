@@ -1,0 +1,39 @@
+# Save this in your GitHub repo at:  .github/workflows/update.yml
+name: Everest updater
+
+on:
+  schedule:
+    # every 10 minutes, offset from the top of the hour (busy times can be delayed)
+    - cron: "3,13,23,33,43,53 * * * *"
+  workflow_dispatch: # lets you press "Run workflow" by hand to test
+
+# never let two runs overlap
+concurrency:
+  group: everest-updater
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Arial-compatible font so the thumbnail text looks right on the server
+      - name: Install fonts
+        run: sudo apt-get update && sudo apt-get install -y fonts-liberation
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Update the video
+        env:
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.REFRESH_TOKEN }}
+          VIDEO_ID: ${{ secrets.VIDEO_ID }}
+        run: node run.js
